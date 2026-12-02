@@ -1,18 +1,15 @@
 # Worm Farming Bot
 
-An AFK farming bot for the residual worm cleanup zone **In DragonSword: Awakening**.
+An AFK farming bot for the residual worm cleanup zone in **DragonSword: Awakening**.
 It plays the whole loop by itself, forever:
-
-*Click the image to watch the showcase on YouTube.*
-
-[![Showcase video: the bot farming the cave on its own](https://img.youtube.com/vi/Qr3Tu6P1-m4/maxresdefault.jpg)](https://youtu.be/Qr3Tu6P1-m4)
-
-
-
 
 ```
 fight worms -> quest complete -> find the portal -> Retry -> fight worms ...
 ```
+
+*Click the image to watch the showcase on YouTube.*
+
+[![Showcase video: the bot farming the cave on its own](https://img.youtube.com/vi/Qr3Tu6P1-m4/maxresdefault.jpg)](https://youtu.be/Qr3Tu6P1-m4)
 
 It only **looks at the screen** and **presses buttons on a virtual Xbox controller**.
 It never reads or touches game memory.
