@@ -136,6 +136,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="best.pt")
     p.add_argument("--imgsz", type=int, default=416)
+    p.add_argument("--device", default="cpu",
+                   help="Inference device for .pt models: cpu (default), 0 / cuda:0 for an NVIDIA GPU.")
     p.add_argument("--conf", type=float, default=0.4)
     p.add_argument("--monitor", type=int, default=1)
     p.add_argument("--scale", type=float, default=0.5)
@@ -198,9 +200,10 @@ def main():
 
     print(f"Loading model: {args.model}")
     model = YOLO(args.model)
-    # ONNX runs on CPU via its own runtime; .to('cpu') only applies to .pt models.
+    # .to(device) only applies to .pt models (ONNX picks its own runtime).
     if str(args.model).lower().endswith(".pt"):
-        model.to("cpu")
+        dev = f"cuda:{args.device}" if str(args.device).isdigit() else args.device
+        model.to(dev)
     quest_tpl = load_template("quest_complete.png")
     retry_tpl = load_template("retry_dark.png")
 
@@ -391,7 +394,7 @@ def main():
                 # NOTE: imgsz here MUST match the size best.onnx was exported at
                 # (416). If you re-export at a different size, change --imgsz too.
                 results = model.predict(frame, imgsz=args.imgsz, conf=args.conf,
-                                        verbose=False)
+                                        device=args.device, verbose=False)
                 target, best_area = None, 0
                 for b in results[0].boxes:
                     x1, y1, x2, y2 = map(int, b.xyxy[0])

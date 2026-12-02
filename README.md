@@ -34,6 +34,13 @@ A preview window shows what the bot sees (boxes, current phase, FPS).
 
 ---
 
+## Minimum specs
+
+**If you can run the game, the bot will most likely run too.** Everything runs on the
+**CPU**: no graphics card setup, no CUDA, nothing extra. The worm detector is a tiny model
+(about 10 MB). On my PC (Ryzen CPU, AMD RX 6650 XT) the bot runs at about 13 FPS while the
+game is running, which is plenty for an AFK melee farm.
+
 ## Requirements
 
 - **Windows 10/11**
@@ -75,6 +82,10 @@ Don't turn shadows off in the graphics settings. The bot was built and tested wi
 on, and without them the AI misbehaves. It can still finish the challenge, but it takes
 longer, it can lose, and it might not find the portal.
 
+I've managed to make the AI beat it cleanly in less than 2 minutes without shadows, but Reina's
+sword triggered the portal detection because it's the same shade of blue. So red/green
+colored characters can run with shadows on low; I just don't recommend it.
+
 ### Resolution: tested on 1920x1080 only
 The bot was tested on a 1920x1080 monitor, and its screen regions (banner, Retry prompt,
 skill prompts, HUD mask) are hardcoded for that. If you play at a different resolution, you'll
@@ -110,17 +121,6 @@ python farm_v3_4.py
 
 ---
 
-## Two versions of the script
-
-| File | For | Needs |
-|------|-----|-------|
-| `farm_v3_4.py` | **Users.** Runs `best.onnx` through onnxruntime. | `requirements.txt` (no PyTorch) |
-| `farm_v3_4_devbuild.py` | **Developers.** Same bot, inference via Ultralytics, so you can load `best.pt` or your own retrained model. | `requirements-dev.txt` (pulls in PyTorch) |
-
-Both behave the same; only the detector code differs.
-
----
-
 ## Tuning
 
 Almost everything is a command-line flag. Run `python farm_v3_4.py --help` for all of them. Useful ones:
@@ -139,25 +139,90 @@ cropped image, which you can use to replace the templates in `png_helpers/`.
 
 ---
 
-## Retraining the model (devs)
+## Two versions of the script
 
-The model is YOLO11n with one class (`worm_enemy`, which also covers the boss), trained
-on about 220 labeled frames from one run. Train on a GPU (e.g. Google Colab):
+| File | For | Model | Needs |
+|------|-----|-------|-------|
+| `farm_v3_4.py` | **End users** (just run it) | `best.onnx` via onnxruntime | `requirements.txt` (small, no PyTorch) |
+| `farm_v3_4_devbuild.py` | **Developers** (change, retrain, experiment) | `best.pt` via Ultralytics + PyTorch | `requirements-dev.txt` (pulls in PyTorch) |
 
-```python
-from ultralytics import YOLO
-YOLO('yolo11n.pt').train(data='dataset/data.yaml', epochs=100, imgsz=640,
-                         batch=16, patience=20)
+Both play exactly the same. Only the detector code differs:
+
+- **The ONNX build is for end users.** It keeps the install small and the code
+  self-contained (a ~40-line `OnnxDetector` class does what Ultralytics would do).
+  `run.bat` uses this one.
+- **The PyTorch build is for devs.** It uses Ultralytics, so it loads any YOLO model
+  (`.pt` or `.onnx`), runs at any `--imgsz`, and can use an NVIDIA GPU. Use it while
+  retraining or changing the model, then export to ONNX for the user build.
+
+---
+
+## For developers
+
+### Using PyTorch instead of ONNX
+
+```powershell
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements-dev.txt
+python farm_v3_4_devbuild.py                      # uses best.pt by default
+python farm_v3_4_devbuild.py --model my_model.pt  # your own model
+python farm_v3_4_devbuild.py --imgsz 512          # any input size
 ```
 
-Then export for the user build. `farm_v3_4.py` reads the input size from the model:
+PyTorch is a big install (hundreds of MB), which is why end users get the ONNX build.
 
-```python
-YOLO('best.pt').export(format='onnx', imgsz=416, simplify=True)
-```
+### NVIDIA GPU (CUDA)
 
-The dataset isn't included (it's footage of the game). Record a run, extract frames,
-and label the worms yourself (e.g. with LabelImg).
+Everything defaults to CPU. If you have an NVIDIA card you can try running inference on it
+with the dev build. This is **untested** (I'm on AMD), but Ultralytics supports it:
+
+1. Install the CUDA build of PyTorch (pick your CUDA version on
+   [pytorch.org](https://pytorch.org/get-started/locally/)), e.g.
+   `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121`
+2. Check it works: `python -c "import torch; print(torch.cuda.is_available())"` should print `True`.
+3. Run with `--device 0` (first GPU):
+   `python farm_v3_4_devbuild.py --device 0`
+
+Note that the game itself also uses the GPU, so measure FPS with the game running.
+Also try a bigger `--imgsz` (e.g. 640): more accurate on distant worms, and a GPU can afford it.
+
+### Training your own model (`wormtraining.ipynb`)
+
+The repo includes **`wormtraining.ipynb`**, the Google Colab notebook I used to train
+`best.pt`. Colab gives you a free NVIDIA GPU, so you don't need one at home. You can use it
+to improve the worm model, or to train a model for **other types of enemies** and plug it
+into the bot.
+
+The current model is YOLO11n with one class (`worm_enemy`, which also covers the boss),
+trained on about 220 labeled frames from one run.
+
+1. **Record and label.** Record a run (e.g. OBS at 1080p), extract frames, and draw boxes
+   around the enemies (e.g. with LabelImg). Use the YOLO format: `images/train`,
+   `images/val`, `labels/train`, `labels/val` and a `data.yaml`. Zip it as `dataset.zip`.
+   The dataset isn't included here (it's footage of the game).
+2. **Upload** `dataset.zip` to your Google Drive at `MyDrive/wormtraining/dataset.zip`
+   (or change the paths in the notebook).
+3. **Open the notebook in Colab**, set *Runtime -> Change runtime type -> GPU*, and run the
+   cells. It fine-tunes `yolo11n.pt` and saves `best.pt` back to your Drive.
+4. **Plug it in.**
+   - Dev build: drop the new `best.pt` next to the script, or pass `--model path/to/model.pt`.
+   - User build: export to ONNX first, then replace `best.onnx`.
+     `farm_v3_4.py` reads the input size from the model:
+     ```python
+     from ultralytics import YOLO
+     YOLO('best.pt').export(format='onnx', imgsz=416, simplify=True)
+     ```
+
+**Other enemies:** the bot attacks the biggest box of any class the model outputs, so a
+model trained on a different enemy works as-is. If it has several classes, the bot treats
+them all as targets. You'll likely want to re-tune `--range-h` (how tall a box is when the
+enemy is in melee range) and `--conf`.
+
+Tips from training this one: keep realistic noise in the frames (busy backgrounds, damage
+numbers, HUD, partly hidden enemies), box only the visible part of the enemy, and never
+box where a hidden enemy "should" be. If one case fails (e.g. distant enemies), add more
+frames of that case rather than re-recording everything.
 
 ---
 
