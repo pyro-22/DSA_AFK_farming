@@ -1,11 +1,13 @@
 # Worm Farming Bot
 
-An AFK farming bot for the cave dungeon in **DSA** (single-player, offline).
+An AFK farming bot for the residual worm cleanup zone **In DragonSword: Awakening**.
 It plays the whole loop by itself, forever:
+
+*Click the image to watch the showcase on YouTube.*
 
 [![Showcase video: the bot farming the cave on its own](https://img.youtube.com/vi/Qr3Tu6P1-m4/maxresdefault.jpg)](https://youtu.be/Qr3Tu6P1-m4)
 
-*Click the image to watch the showcase on YouTube.*
+
 
 
 ```
