@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.pyc
+archive/
+training/
+best_openvino_model/
+farm_v3_3.py
+CLAUDE.md
