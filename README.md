@@ -71,6 +71,20 @@ farming method:
 
 Other characters may work, but they haven't been tested much.
 
+### Team benchmarks
+Results from my own runs:
+
+| Team | Wins | Win rate | Portal search misbehaved |
+|------|------|----------|--------------------------|
+| Reina, Charlotte, Johnny | 120 / 120 | 100% | 6 times |
+| Eileen, Reina, Johnny | 74 / 80 | 92.5% | 3 times |
+| Othello, Johnny, Theresia (no synergy) | 43 / 50 | 86% | never |
+
+- **Othello, Cerese, Dana:** tested, and still doable, but the bot behaves weirdly with
+  **ranged characters** (it's built to walk up and melee). The blue shades in ice effects or
+  clothing can also confuse the portal search at the end of the run.
+- **Castella, Lute, Ornette** and other "straightforward" characters can work fine.
+
 ### It's not perfect, and that's fine
 The AI will sometimes fail: it can lock onto the wrong target, wander, or just mess things up
 for a while. It usually recovers and finishes the run. This is meant to be **true AFK**:
@@ -97,7 +111,9 @@ need to adjust the setup yourself or ask an AI to help (see [Tuning](#tuning) be
 1. Download this repo (green **Code** button -> **Download ZIP**) and unzip it.
 2. Right-click **`run.bat`** -> **Run as administrator**.
    The first run creates a `venv` and installs the requirements (small, no PyTorch).
-3. Open the game, enter the dungeon, and press **F8** to start the bot.
+3. Open the game and enter the dungeon.
+4. **First run only:** drop down from the starting ledge yourself, **then** press **F8** to
+   start the bot. From then on it handles every restart (including the ledge) on its own.
 
 Administrator rights are needed so the F7/F8/F9 hotkeys work while the game has focus.
 
